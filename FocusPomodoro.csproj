@@ -26,4 +26,8 @@
     <None Remove="Watchdog\**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="SocketIOClient" Version="4.0.5" />
+  </ItemGroup>
+
 </Project>

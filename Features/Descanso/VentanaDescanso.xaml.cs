@@ -85,8 +85,26 @@ public partial class VentanaDescanso : Window
             StartBreakBtn.IsEnabled = false;
             StartBreakBtn.Opacity = 0.5;
         }
-        
+
+        ServicioTiempoReal.Instance.TiempoOtorgadoRecibido += OnTiempoOtorgadoSocket;
         StartPollingForGrantedTime();
+    }
+
+    private void OnTiempoOtorgadoSocket(int grantedMinutes)
+    {
+        _emergencyPollTimer?.Stop();
+        StatusText.Text = $"¡Tiempo extra concedido! ({grantedMinutes} minutos)";
+        StatusText.Foreground = Brushes.LightGreen;
+        Task.Delay(1500).ContinueWith(_ =>
+        {
+            Dispatcher.Invoke(() =>
+            {
+                _allowClose = true;
+                _bloqueo.PermitirCierre();
+                _onEmergencyGranted?.Invoke(grantedMinutes);
+                Close();
+            });
+        });
     }
 
     private void StartPollingForGrantedTime()
@@ -260,6 +278,7 @@ public partial class VentanaDescanso : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        ServicioTiempoReal.Instance.TiempoOtorgadoRecibido -= OnTiempoOtorgadoSocket;
         _emergencyPollTimer?.Stop();
         _bloqueo.Dispose();
         base.OnClosed(e);

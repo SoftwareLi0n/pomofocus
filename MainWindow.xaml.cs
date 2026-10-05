@@ -208,28 +208,44 @@ public partial class MainWindow : Window
             await updateService.CheckForUpdatesAsync();
         });
 
-        // Registrar dispositivo con el servidor de supervisión remota
+        // Iniciar servicio en tiempo real (Socket.IO AnyDesk-style)
         Task.Run(async () =>
         {
-            var code = await SupervisionService.Instance.RegisterDeviceAsync();
+            await ServicioTiempoReal.Instance.IniciarAsync();
             Dispatcher.Invoke(() =>
             {
+                var code = ServicioTiempoReal.Instance.CodigoPC;
                 if (!string.IsNullOrWhiteSpace(code))
                 {
-                    SettingsBtn.ToolTip = $"Ajustes (Código de vinculación: {code})";
+                    SettingsBtn.ToolTip = $"Ajustes (Código de PC: {code})";
                 }
             });
         });
 
-        // Timer de Heartbeat cada 30 segundos
+        // Manejar solicitudes de vinculación entrantes estilo AnyDesk
+        ServicioTiempoReal.Instance.SolicitudVinculacionRecibida += (solicitud) =>
+        {
+            ServicioTiempoReal.Instance.Log("MainWindow recibió evento. Abriendo VentanaSolicitudVinculacion...");
+            var ventanaSolicitud = new FocusPomodoro.Features.Ajustes.VentanaSolicitudVinculacion(solicitud);
+            ventanaSolicitud.ShowDialog();
+        };
+
+        // Manejar tiempo otorgado remotamente mientras está en la ventana principal
+        ServicioTiempoReal.Instance.TiempoOtorgadoRecibido += (minutos) =>
+        {
+            OnEmergencyGranted(minutos);
+        };
+
+        // Timer de Heartbeat y emisión de estado en vivo cada 30 segundos
         var heartbeatTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(30)
         };
         heartbeatTimer.Tick += (s, args) =>
         {
-            string estado = _isBreakMode ? "break" : (_isRunning && !_isPaused ? "focus" : "online");
-            Task.Run(async () => await SupervisionService.Instance.SendHeartbeatAsync(estado));
+            string modo = _isBreakMode ? "descanso" : (_isRunning && !_isPaused ? "trabajo" : (_isPaused ? "pausa" : "inactivo"));
+            int duracionTotal = (_isBreakMode ? _breakDurationMinutes : _focusDurationMinutes) * 60;
+            Task.Run(async () => await ServicioTiempoReal.Instance.EmitirEstadoAsync(modo, _remainingSeconds, duracionTotal));
         };
         heartbeatTimer.Start();
 
