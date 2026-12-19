@@ -16,6 +16,20 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        var logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FocusPomodoro");
+        Directory.CreateDirectory(logDir);
+        var startupLog = Path.Combine(logDir, "startup.log");
+        File.AppendAllText(startupLog, $"[{DateTime.Now:HH:mm:ss}] OnStartup args: {string.Join(" ", e.Args)}\n");
+
+        AppDomain.CurrentDomain.UnhandledException += (s, ev) =>
+        {
+            File.WriteAllText(Path.Combine(logDir, "crash.log"), ev.ExceptionObject.ToString());
+        };
+        DispatcherUnhandledException += (s, ev) =>
+        {
+            File.WriteAllText(Path.Combine(logDir, "crash.log"), ev.Exception.ToString());
+        };
+
         Application.Current.SessionEnding += App_SessionEnding;
 
         if (e.Args.Length >= 2 && e.Args[0] == "--watchdog")
@@ -33,21 +47,31 @@ public partial class App : Application
         }
 
         // Single instance check for the main app
-        _instanceMutex = new Mutex(true, "FocusPomodoro_Soldado_SingleInstance", out bool createdNew);
+#if DEBUG
+        const string mutexName = "FocusPomodoro_Soldado_SingleInstance_Debug";
+#else
+        const string mutexName = "FocusPomodoro_Soldado_SingleInstance";
+#endif
+        _instanceMutex = new Mutex(true, mutexName, out bool createdNew);
+        File.AppendAllText(startupLog, $"[{DateTime.Now:HH:mm:ss}] Mutex createdNew: {createdNew}\n");
         if (!createdNew)
         {
-            // Another instance is already running
+            File.AppendAllText(startupLog, $"[{DateTime.Now:HH:mm:ss}] Shutdown because mutex was not createdNew\n");
             Shutdown();
             return;
         }
 
         try
         {
+            File.AppendAllText(startupLog, $"[{DateTime.Now:HH:mm:ss}] Creating MainWindow...\n");
             var mainWindow = new MainWindow();
+            File.AppendAllText(startupLog, $"[{DateTime.Now:HH:mm:ss}] Showing MainWindow...\n");
             mainWindow.Show();
+            File.AppendAllText(startupLog, $"[{DateTime.Now:HH:mm:ss}] MainWindow Shown!\n");
         }
         catch (Exception ex)
         {
+            File.AppendAllText(startupLog, $"[{DateTime.Now:HH:mm:ss}] Catch startup error: {ex}\n");
             MessageBox.Show($"Error during startup: {ex.Message}\n\nStacktrace:\n{ex.StackTrace}", "Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }

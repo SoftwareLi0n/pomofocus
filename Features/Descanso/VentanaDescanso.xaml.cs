@@ -18,6 +18,7 @@ public partial class VentanaDescanso : Window
     private readonly DispatcherTimer _timer;
     private readonly int _breakDurationMinutes;
     private int _remainingSeconds;
+    public int RemainingSeconds => _remainingSeconds;
     private bool _isRunning;
     private readonly Action? _onBreakComplete;
     private readonly Action<int>? _onEmergencyGranted;
@@ -28,9 +29,11 @@ public partial class VentanaDescanso : Window
     private readonly ServicioEstadoDrastico _drasticStateService = new();
     private readonly ServicioBloqueoVentana _bloqueo = new();
     private int _saveTickCounter;
+#pragma warning disable CS0414
     private bool _allowClose;
-    
-    // Constantes del anillo de progreso
+#pragma warning restore CS0414
+
+    // Progress ring constants
     private const double ArcCanvasSize = 190;
     private const double ArcStrokeThickness = 7;
     private const double ArcRadius = (ArcCanvasSize - ArcStrokeThickness) / 2.0;
@@ -56,7 +59,6 @@ public partial class VentanaDescanso : Window
 
         UpdateTimerDisplay();
 
-        // Activar protección de bloqueo via servicio compartido
         _bloqueo.Activar(this);
 
         if (_isDrastic)
@@ -78,7 +80,6 @@ public partial class VentanaDescanso : Window
             TimerText.Foreground = (SolidColorBrush)new BrushConverter().ConvertFrom("#fbbf24")!;
         }
 
-        // En modo drástico no se puede saltar ni pausar el descanso
         if (_isDrastic)
         {
             SkipBreakBtn.Visibility = Visibility.Collapsed;
@@ -87,7 +88,23 @@ public partial class VentanaDescanso : Window
         }
 
         ServicioTiempoReal.Instance.TiempoOtorgadoRecibido += OnTiempoOtorgadoSocket;
+        ServicioTiempoReal.Instance.EstadoConexionCambiado += OnConnectionStatusChanged;
+        UpdatePcCodeBadge();
         StartPollingForGrantedTime();
+    }
+
+    private void OnConnectionStatusChanged(bool isConnected)
+    {
+        Dispatcher.Invoke(UpdatePcCodeBadge);
+    }
+
+    private void UpdatePcCodeBadge()
+    {
+        var code = ServicioTiempoReal.Instance.CodigoPC;
+        PcCodeText.Text = string.IsNullOrWhiteSpace(code) ? "---" : code;
+        ConnectionDot.Fill = ServicioTiempoReal.Instance.Conectado
+            ? new SolidColorBrush(Color.FromRgb(16, 185, 129))
+            : new SolidColorBrush(Color.FromRgb(245, 158, 11));
     }
 
     private void OnTiempoOtorgadoSocket(int grantedMinutes)
@@ -123,7 +140,7 @@ public partial class VentanaDescanso : Window
                 StatusText.Text = $"¡Tiempo extra concedido! ({grantedMinutes} minutos)";
                 StatusText.Foreground = Brushes.LightGreen;
                 await Task.Delay(2000);
-                
+
                 _allowClose = true;
                 _bloqueo.PermitirCierre();
                 _onEmergencyGranted?.Invoke(grantedMinutes);
@@ -229,7 +246,6 @@ public partial class VentanaDescanso : Window
 
         if (_isDrastic)
         {
-            // Auto-complete in Drastic mode
             _allowClose = true;
             _bloqueo.PermitirCierre();
             _onBreakComplete?.Invoke();
@@ -237,7 +253,6 @@ public partial class VentanaDescanso : Window
         }
         else
         {
-            // Manual mode - wait for user
             SetButtonContent("✓", "Continuar");
             StartBreakBtn.Click -= StartBreakBtn_Click;
             StartBreakBtn.Click += (s, e) =>
@@ -267,7 +282,6 @@ public partial class VentanaDescanso : Window
     {
         if (e.Key == Key.K && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift))
         {
-            // Backdoor para desarrolladores
             _allowClose = true;
             _bloqueo.PermitirCierre();
             _drasticStateService.Clear();
@@ -279,6 +293,7 @@ public partial class VentanaDescanso : Window
     protected override void OnClosed(EventArgs e)
     {
         ServicioTiempoReal.Instance.TiempoOtorgadoRecibido -= OnTiempoOtorgadoSocket;
+        ServicioTiempoReal.Instance.EstadoConexionCambiado -= OnConnectionStatusChanged;
         _emergencyPollTimer?.Stop();
         _bloqueo.Dispose();
         base.OnClosed(e);
@@ -316,17 +331,15 @@ public partial class VentanaDescanso : Window
     {
         var settingsService = new ServicioAjustes();
         var currentOpacity = settingsService.Settings.Opacity;
-        
-        var settingsWindow = new VentanaAjustes(settingsService, (s) => {}, currentOpacity)
+
+        var settingsWindow = new VentanaAjustes(settingsService, (s) => { }, currentOpacity)
         {
             Owner = this,
             Topmost = true
         };
-        
+
         _bloqueo.PauseFocusEnforcement = true;
         settingsWindow.ShowDialog();
         _bloqueo.PauseFocusEnforcement = false;
     }
-
-
 }

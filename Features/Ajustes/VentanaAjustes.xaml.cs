@@ -54,9 +54,6 @@ public partial class VentanaAjustes : Window
 
         ModerateRadio.Checked += (s, e) => LevelDescription.Text = "Permite pausar, resetear y saltar descanso";
         DrasticRadio.Checked += (s, e) => LevelDescription.Text = "Sin pausa, sin reset, sin saltar descanso";
-
-        var code = ServicioTiempoReal.Instance.CodigoPC;
-        LinkCodeTextBox.Text = string.IsNullOrWhiteSpace(code) ? "Cargando..." : code;
     }
 
     private void LoadWorkHoursComboBoxes()

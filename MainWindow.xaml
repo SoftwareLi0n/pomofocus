@@ -63,6 +63,32 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Boton pildora de vinculacion (siempre activo) -->
+        <Style x:Key="LinkPillButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1a1a2e80"/>
+            <Setter Property="Foreground" Value="#ccc"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="12"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#252535"/>
+                    <Setter Property="Foreground" Value="#fff"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- Boton circular pequeno (settings, donate) -->
         <Style x:Key="SmallCircleButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
@@ -102,13 +128,32 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Barra superior: minimize/close -->
-            <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="MinimizeBtn" Content="−"
-                        Click="MinimizeBtn_Click" Style="{StaticResource TitleButtonStyle}"/>
-                <Button x:Name="CloseBtn" Content="×" Margin="4,0,0,0"
-                        Click="CloseBtn_Click" Style="{StaticResource TitleButtonStyle}"/>
-            </StackPanel>
+            <!-- Barra superior: vincular (izq) | minimize/close (der) -->
+            <Grid Grid.Row="0">
+                <Button x:Name="LinkBtn"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Click="LinkBtn_Click"
+                        Style="{StaticResource LinkPillButtonStyle}"
+                        ToolTip="Vincular supervisor">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="LinkStatusDot" Width="7" Height="7" Fill="#f59e0b"
+                                 VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <TextBlock x:Name="LinkIconText" Text="🔗" FontSize="11"
+                                   Foreground="#ccc" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="LinkLabelText" Text="Vincular" FontSize="11"
+                                   FontWeight="SemiBold" Foreground="#fbbf24"
+                                   Margin="4,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="MinimizeBtn" Content="−"
+                            Click="MinimizeBtn_Click" Style="{StaticResource TitleButtonStyle}"/>
+                    <Button x:Name="CloseBtn" Content="×" Margin="4,0,0,0"
+                            Click="CloseBtn_Click" Style="{StaticResource TitleButtonStyle}"/>
+                </StackPanel>
+            </Grid>
 
             <!-- Centro: Anillo de progreso + Timer -->
             <Grid Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">

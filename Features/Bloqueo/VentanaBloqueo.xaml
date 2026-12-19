@@ -54,5 +54,24 @@
                        Foreground="#444"
                        HorizontalAlignment="Center"/>
         </StackPanel>
+
+        <!-- Código de PC discreto para vinculación de emergencia -->
+        <Border Background="#1a1a2e90"
+                BorderBrush="#ffffff15"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="12,6"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="0,0,28,24">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Ellipse x:Name="ConnectionDot" Width="7" Height="7" Fill="#f59e0b"
+                         VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <TextBlock Text="ID PC:" FontSize="11" Foreground="#777"
+                           VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <TextBlock x:Name="PcCodeText" Text="---" FontSize="12" FontWeight="SemiBold"
+                           FontFamily="Consolas" Foreground="#bbb" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

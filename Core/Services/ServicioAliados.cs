@@ -24,6 +24,7 @@ public class ServicioAliados
     private readonly List<AliadoMovil> _aliados = new();
 
     public IReadOnlyList<AliadoMovil> Aliados => _aliados.AsReadOnly();
+    public event Action? AliadosCambiados;
 
     public ServicioAliados()
     {
@@ -64,6 +65,7 @@ public class ServicioAliados
             });
         }
         Guardar();
+        AliadosCambiados?.Invoke();
     }
 
     public bool ValidarToken(string movilId, string token)
@@ -82,6 +84,7 @@ public class ServicioAliados
     {
         _aliados.RemoveAll(a => a.MovilId.Equals(movilId, StringComparison.OrdinalIgnoreCase));
         Guardar();
+        AliadosCambiados?.Invoke();
     }
 
     private void Cargar()

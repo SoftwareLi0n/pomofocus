@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -100,7 +100,7 @@ public class SupervisionService
             {
                 codigoDispositivo = DeviceId,
                 nombreDispositivo = Environment.MachineName,
-                versionApp = "1.0.0"
+                versionApp = "1.0.2"
             };
 
             var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");

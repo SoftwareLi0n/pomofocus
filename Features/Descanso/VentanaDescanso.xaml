@@ -45,12 +45,12 @@
             </LinearGradientBrush>
         </Grid.Background>
 
-        <!-- Decoración de fondo (Brillos sutiles) -->
+        <!-- Ambient glow -->
         <Ellipse Width="600" Height="600" Fill="#fbbf24" Opacity="0.03" Margin="-300,-300,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
         <Ellipse Width="500" Height="500" Fill="#4ade80" Opacity="0.02" Margin="0,0,-250,-250" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
 
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="900">
-            <!-- Icono y Título -->
+            <!-- Header -->
             <TextBlock Text="Tiempo de Recarga"
                        FontSize="56"
                        FontWeight="ExtraBold"
@@ -68,12 +68,12 @@
                        HorizontalAlignment="Center"
                        Margin="0,0,0,60"/>
 
-            <!-- Contenedor del Timer (Glassmorphism) -->
-            <Border Background="#1a1a2e80" 
-                    BorderBrush="#33ffffff" 
-                    BorderThickness="1" 
-                    CornerRadius="30" 
-                    Padding="60,40" 
+            <!-- Timer Container -->
+            <Border Background="#1a1a2e80"
+                    BorderBrush="#33ffffff"
+                    BorderThickness="1"
+                    CornerRadius="30"
+                    Padding="60,40"
                     Margin="0,0,0,50"
                     MaxWidth="600">
                 <Grid>
@@ -83,10 +83,8 @@
                     </Grid.RowDefinitions>
 
                     <Grid Grid.Row="0" HorizontalAlignment="Center">
-                        <!-- Círculo de progreso de fondo -->
                         <Ellipse Width="200" Height="200" Stroke="#22ffffff" StrokeThickness="8"/>
-                        
-                        <!-- Círculo de progreso activo -->
+
                         <Canvas Width="190" Height="190" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Path x:Name="ProgressArc"
                                   Stroke="#fbbf24"
@@ -95,7 +93,6 @@
                                   StrokeEndLineCap="Round"/>
                         </Canvas>
 
-                        <!-- Tiempo -->
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                             <TextBlock x:Name="TimerText"
                                        Text="05:00"
@@ -117,7 +114,7 @@
                 </Grid>
             </Border>
 
-            <!-- Botones -->
+            <!-- Action Buttons -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <Button x:Name="StartBreakBtn"
                         Click="StartBreakBtn_Click"
@@ -196,5 +193,24 @@
                    HorizontalAlignment="Center"
                    VerticalAlignment="Bottom"
                    Margin="0,0,0,40"/>
+
+        <!-- PC ID Badge -->
+        <Border Background="#1a1a2e90"
+                BorderBrush="#ffffff15"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="12,6"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="0,0,28,24">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Ellipse x:Name="ConnectionDot" Width="7" Height="7" Fill="#f59e0b"
+                         VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <TextBlock Text="ID PC:" FontSize="11" Foreground="#777"
+                           VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <TextBlock x:Name="PcCodeText" Text="---" FontSize="12" FontWeight="SemiBold"
+                           FontFamily="Consolas" Foreground="#bbb" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

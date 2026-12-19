@@ -39,7 +39,7 @@ public class ServicioTiempoReal
     private static readonly ServicioTiempoReal _instance = new ServicioTiempoReal();
     public static ServicioTiempoReal Instance => _instance;
 
-    private const string ServerUrl = "http://localhost:3500";
+    private const string ServerUrl = "https://softwarelion.pe";
     private SocketIOClient.SocketIO? _client;
     private readonly string _storagePath;
     
@@ -49,6 +49,7 @@ public class ServicioTiempoReal
 
     public event Action<int>? TiempoOtorgadoRecibido;
     public event Action<SolicitudVinculacionMensaje>? SolicitudVinculacionRecibida;
+    public event Action<bool>? EstadoConexionCambiado;
 
     public ServicioTiempoReal()
     {
@@ -124,6 +125,7 @@ public class ServicioTiempoReal
         {
             _client = new SocketIOClient.SocketIO(new Uri(ServerUrl), new SocketIOOptions
             {
+                Path = "/api-soldado/socket.io",
                 Reconnection = true,
                 ReconnectionAttempts = int.MaxValue
             });
@@ -131,14 +133,19 @@ public class ServicioTiempoReal
             _client.OnConnected += async (sender, e) =>
             {
                 Log("SocketIO Conectado. Emitiendo pc:registrar...");
-                await _client.EmitAsync("pc:registrar", new object[]
-                {
-                    new
-                    {
-                        codigoPC = CodigoPC,
-                        nombreDispositivo = NombreDispositivo
-                    }
-                });
+                Application.Current?.Dispatcher?.BeginInvoke(() => EstadoConexionCambiado?.Invoke(true));
+                await RegistrarPCAsync();
+            };
+
+            _client.OnDisconnected += (sender, e) =>
+            {
+                Log($"SocketIO Desconectado: {e}");
+                Application.Current?.Dispatcher?.BeginInvoke(() => EstadoConexionCambiado?.Invoke(false));
+            };
+
+            _client.OnError += (sender, e) =>
+            {
+                Log($"SocketIO Error: {e}");
             };
 
             _client.On("pc:solicitud-vinculacion", async response =>
@@ -218,10 +225,128 @@ public class ServicioTiempoReal
             });
 
             await _client.ConnectAsync();
+            IniciarWatchdogConexion();
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[ServicioTiempoReal] Error al conectar socket: {ex.Message}");
+            IniciarWatchdogConexion();
+        }
+    }
+
+    public async Task RegistrarPCAsync()
+    {
+        if (_client == null || !_client.Connected) return;
+
+        try
+        {
+            Log($"Emitiendo pc:registrar -> Code: {CodigoPC}, Device: {NombreDispositivo}...");
+            await _client.EmitAsync("pc:registrar", new object[]
+            {
+                new
+                {
+                    codigoPC = CodigoPC,
+                    nombreDispositivo = NombreDispositivo
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            Log($"Error al register PC: {ex.Message}");
+        }
+    }
+
+    private bool _watchdogIniciado = false;
+    private readonly object _watchdogLock = new();
+
+    private void IniciarWatchdogConexion()
+    {
+        lock (_watchdogLock)
+        {
+            if (_watchdogIniciado) return;
+            _watchdogIniciado = true;
+        }
+
+        try
+        {
+            Microsoft.Win32.SystemEvents.PowerModeChanged += (sender, e) =>
+            {
+                if (e.Mode == Microsoft.Win32.PowerModes.Resume)
+                {
+                    Log("Sistema reanudado de suspensión. Verificando connection socket...");
+                    Task.Run(async () =>
+                    {
+                        await Task.Delay(3000); // Wait a que la red se estabilice
+                        await ReconectarAsync();
+                    });
+                }
+            };
+        }
+        catch { }
+
+        Task.Run(async () =>
+        {
+            int contadorCiclos = 0;
+            while (true)
+            {
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(20));
+                    contadorCiclos++;
+
+                    if (_client == null || !_client.Connected)
+                    {
+                        Log("Watchdog connection: Socket desconectado. Intentando reconnect...");
+                        await ReconectarAsync();
+                    }
+                    else if (contadorCiclos % 2 == 0) // Cada 40 segundos
+                    {
+                        // Mantener el socket vivo en nginx/NAT y fresco en el server
+                        await RegistrarPCAsync();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log($"Error en ciclo de watchdog connection: {ex.Message}");
+                }
+            }
+        });
+    }
+
+    public async Task ReconectarAsync()
+    {
+        try
+        {
+            if (_client != null)
+            {
+                try
+                {
+                    if (!_client.Connected)
+                    {
+                        await _client.ConnectAsync();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log($"Fallo al llamar ConnectAsync: {ex.Message}. Reinicializando cliente socket...");
+                    try
+                    {
+                        await _client.DisconnectAsync();
+                        _client.Dispose();
+                    }
+                    catch { }
+                    _client = null;
+                    await IniciarAsync();
+                }
+            }
+            else
+            {
+                await IniciarAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log($"Error general en ReconectarAsync: {ex.Message}");
         }
     }
 

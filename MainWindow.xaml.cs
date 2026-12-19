@@ -26,12 +26,12 @@ public partial class MainWindow : Window
     private bool _isRunning;
     private bool _isPaused;
     private bool _isBreakMode;
+    private VentanaDescanso? _activeBreakWindow;
     private bool _isDrastic;
     private DateTime _sessionStart;
     private Sesion? _currentSession;
     private readonly ServicioEstadoDrastico _drasticStateService;
 
-    private int _saveTickCounter;
     private bool _inDrasticSession;
     private VentanaBloqueo? _blockerWindow;
     private readonly UrlBlockingService _urlBlockingService;
@@ -209,17 +209,14 @@ public partial class MainWindow : Window
         });
 
         // Iniciar servicio en tiempo real (Socket.IO AnyDesk-style)
+        UpdateLinkPill();
+        ServicioTiempoReal.Instance.EstadoConexionCambiado += (_) => Dispatcher.Invoke(UpdateLinkPill);
+        ServicioAliados.Instance.AliadosCambiados += () => Dispatcher.Invoke(UpdateLinkPill);
+
         Task.Run(async () =>
         {
             await ServicioTiempoReal.Instance.IniciarAsync();
-            Dispatcher.Invoke(() =>
-            {
-                var code = ServicioTiempoReal.Instance.CodigoPC;
-                if (!string.IsNullOrWhiteSpace(code))
-                {
-                    SettingsBtn.ToolTip = $"Ajustes (Código de PC: {code})";
-                }
-            });
+            Dispatcher.Invoke(UpdateLinkPill);
         });
 
         // Manejar solicitudes de vinculación entrantes estilo AnyDesk
@@ -243,9 +240,7 @@ public partial class MainWindow : Window
         };
         heartbeatTimer.Tick += (s, args) =>
         {
-            string modo = _isBreakMode ? "descanso" : (_isRunning && !_isPaused ? "trabajo" : (_isPaused ? "pausa" : "inactivo"));
-            int duracionTotal = (_isBreakMode ? _breakDurationMinutes : _focusDurationMinutes) * 60;
-            Task.Run(async () => await ServicioTiempoReal.Instance.EmitirEstadoAsync(modo, _remainingSeconds, duracionTotal));
+            EmitirEstadoActual();
         };
         heartbeatTimer.Start();
 
@@ -332,8 +327,10 @@ public partial class MainWindow : Window
             if (adjustedSeconds > 0)
             {
                 LaunchWatchdog();
-                var breakWindow = new VentanaDescanso(_breakDurationMinutes, OnBreakComplete, true, adjustedSeconds, true, OnEmergencyGranted);
-                breakWindow.Show();
+                _isBreakMode = true;
+                _activeBreakWindow = new VentanaDescanso(_breakDurationMinutes, OnBreakComplete, true, adjustedSeconds, true, OnEmergencyGranted);
+                _activeBreakWindow.Show();
+            EmitirEstadoActual();
             }
             else
             {
@@ -673,6 +670,7 @@ public partial class MainWindow : Window
             TimerText.Foreground = new SolidColorBrush(Color.FromRgb(250, 200, 60));
             SetArcColor("#facc3c");
             _urlBlockingService.UnblockUrls();
+            EmitirEstadoActual();
         }
         else if (_isPaused)
         {
@@ -695,6 +693,7 @@ public partial class MainWindow : Window
                 SetArcColor("#e85d04");
                 TryBlockUrls();
             }
+            EmitirEstadoActual();
         }
         else
         {
@@ -706,6 +705,7 @@ public partial class MainWindow : Window
     private void StartNewSession(int? resumeRemainingSeconds = null)
     {
         _isBreakMode = false;
+        Dispatcher.BeginInvoke(new Action(EmitirEstadoActual), System.Windows.Threading.DispatcherPriority.Background);
         _remainingSeconds = resumeRemainingSeconds ?? _focusDurationMinutes * 60;
         _sessionStart = DateTime.Now;
 
@@ -764,9 +764,19 @@ public partial class MainWindow : Window
         // Ir directamente a la ventana de descanso
         Dispatcher.Invoke(() =>
         {
-            var breakWindow = new VentanaDescanso(_breakDurationMinutes, OnBreakComplete, _isDrastic, null, _isDrastic, OnEmergencyGranted);
-            breakWindow.Show();
+            _isBreakMode = true;
+            _activeBreakWindow = new VentanaDescanso(_breakDurationMinutes, OnBreakComplete, _isDrastic, null, _isDrastic, OnEmergencyGranted);
+            _activeBreakWindow.Show();
+            EmitirEstadoActual();
         });
+    }
+
+    private void EmitirEstadoActual()
+    {
+        string modo = _isBreakMode ? "descanso" : (_isRunning && !_isPaused ? "concentracion" : (_isPaused ? "pausa" : "inactivo"));
+        int duracionTotal = (_isBreakMode ? _breakDurationMinutes : _focusDurationMinutes) * 60;
+        int remaining = _isBreakMode && _activeBreakWindow != null ? _activeBreakWindow.RemainingSeconds : _remainingSeconds;
+        Task.Run(async () => await ServicioTiempoReal.Instance.EmitirEstadoAsync(modo, remaining, duracionTotal));
     }
 
     private void OnEmergencyGranted(int approvedMinutes)
@@ -804,6 +814,7 @@ public partial class MainWindow : Window
             StatusText.Text = $"EMERGENCIA: +{approvedMinutes}m";
             StatusText.Visibility = Visibility.Visible;
             SetArcColor("#22c55e");
+            EmitirEstadoActual();
         });
     }
 
@@ -832,6 +843,8 @@ public partial class MainWindow : Window
     private void ResetToFocusMode()
     {
         _isBreakMode = false;
+        _activeBreakWindow = null;
+        Dispatcher.BeginInvoke(new Action(EmitirEstadoActual), System.Windows.Threading.DispatcherPriority.Background);
         _isRunning = false;
         _isPaused = false;
         _inDrasticSession = false;
@@ -890,6 +903,43 @@ public partial class MainWindow : Window
     {
         _timer.Stop();
         ResetToFocusMode();
+    }
+
+    private void UpdateLinkPill()
+    {
+        var isConnected = ServicioTiempoReal.Instance.Conectado;
+        var alliesCount = ServicioAliados.Instance.Aliados.Count;
+        var code = ServicioTiempoReal.Instance.CodigoPC;
+
+        LinkStatusDot.Fill = isConnected
+            ? new SolidColorBrush(Color.FromRgb(16, 185, 129))
+            : new SolidColorBrush(Color.FromRgb(245, 158, 11));
+
+        if (alliesCount == 0)
+        {
+            LinkIconText.Text = "🔗";
+            LinkLabelText.Visibility = Visibility.Visible;
+            LinkLabelText.Text = "Vincular";
+            LinkBtn.ToolTip = string.IsNullOrWhiteSpace(code)
+                ? "Vincular supervisor"
+                : $"Vincular supervisor (ID: {code})";
+        }
+        else
+        {
+            LinkIconText.Text = "📱";
+            LinkLabelText.Visibility = Visibility.Collapsed;
+            LinkBtn.ToolTip = $"Supervisión remota ({alliesCount} vinculado(s)) — ID: {code}";
+        }
+    }
+
+    private void LinkBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var linkWindow = new FocusPomodoro.Features.Ajustes.VentanaVinculacion(_currentOpacity)
+        {
+            Owner = this,
+            Topmost = true
+        };
+        linkWindow.ShowDialog();
     }
 
     private void SettingsBtn_Click(object sender, RoutedEventArgs e)

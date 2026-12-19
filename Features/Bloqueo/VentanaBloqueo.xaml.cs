@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Media;
 using FocusPomodoro.Core.Services;
 
 namespace FocusPomodoro.Features.Bloqueo;
@@ -17,8 +18,24 @@ public partial class VentanaBloqueo : Window
         InitializeComponent();
 
         SubtitleText.Text = $"Vuelve a las {workStartTime:hh\\:mm}";
+        UpdatePcCodeBadge();
+        ServicioTiempoReal.Instance.EstadoConexionCambiado += OnConnectionStatusChanged;
 
         Loaded += (_, _) => _bloqueo.Activar(this);
+    }
+
+    private void OnConnectionStatusChanged(bool isConnected)
+    {
+        Dispatcher.Invoke(UpdatePcCodeBadge);
+    }
+
+    private void UpdatePcCodeBadge()
+    {
+        var code = ServicioTiempoReal.Instance.CodigoPC;
+        PcCodeText.Text = string.IsNullOrWhiteSpace(code) ? "---" : code;
+        ConnectionDot.Fill = ServicioTiempoReal.Instance.Conectado
+            ? new SolidColorBrush(Color.FromRgb(16, 185, 129))
+            : new SolidColorBrush(Color.FromRgb(245, 158, 11));
     }
 
     /// <summary>
@@ -33,6 +50,7 @@ public partial class VentanaBloqueo : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        ServicioTiempoReal.Instance.EstadoConexionCambiado -= OnConnectionStatusChanged;
         _bloqueo.Dispose();
         base.OnClosed(e);
     }
