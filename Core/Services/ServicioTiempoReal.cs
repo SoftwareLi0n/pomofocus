@@ -1,9 +1,11 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
+using FocusPomodoro.Core.Config;
 using SocketIOClient;
 
 namespace FocusPomodoro.Core.Services;
@@ -39,12 +41,12 @@ public class ServicioTiempoReal
     private static readonly ServicioTiempoReal _instance = new ServicioTiempoReal();
     public static ServicioTiempoReal Instance => _instance;
 
-    private const string ServerUrl = "https://softwarelion.pe";
     private SocketIOClient.SocketIO? _client;
     private readonly string _storagePath;
     
     public string CodigoPC { get; private set; } = string.Empty;
     public string NombreDispositivo { get; private set; } = Environment.MachineName;
+    public string VersionApp { get; } = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.3";
     public bool Conectado => _client?.Connected ?? false;
 
     public event Action<int>? TiempoOtorgadoRecibido;
@@ -123,9 +125,9 @@ public class ServicioTiempoReal
 
         try
         {
-            _client = new SocketIOClient.SocketIO(new Uri(ServerUrl), new SocketIOOptions
+            _client = new SocketIOClient.SocketIO(new Uri(ApiConfig.ServerUrl), new SocketIOOptions
             {
-                Path = "/api-soldado/socket.io",
+                Path = ApiConfig.SocketPath,
                 Reconnection = true,
                 ReconnectionAttempts = int.MaxValue
             });
@@ -246,7 +248,8 @@ public class ServicioTiempoReal
                 new
                 {
                     codigoPC = CodigoPC,
-                    nombreDispositivo = NombreDispositivo
+                    nombreDispositivo = NombreDispositivo,
+                    versionApp = VersionApp
                 }
             });
         }

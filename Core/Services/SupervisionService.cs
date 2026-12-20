@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using FocusPomodoro.Core.Config;
 
 namespace FocusPomodoro.Core.Services;
 
@@ -37,7 +38,6 @@ public class SupervisionService
     private static SupervisionService? _instance;
     public static SupervisionService Instance => _instance ??= new SupervisionService();
 
-    private const string ApiBaseUrl = "http://localhost:3500/api";
     private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
     
     private readonly string _storagePath;
@@ -104,7 +104,7 @@ public class SupervisionService
             };
 
             var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            var response = await _httpClient.PostAsync($"{ApiBaseUrl}/dispositivos/registrar", content);
+            var response = await _httpClient.PostAsync(ApiConfig.BuildApiUrl("/dispositivos/registrar"), content);
             
             if (response.IsSuccessStatusCode)
             {
@@ -137,7 +137,7 @@ public class SupervisionService
             };
 
             var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            await _httpClient.PostAsync($"{ApiBaseUrl}/dispositivos/heartbeat", content);
+            await _httpClient.PostAsync(ApiConfig.BuildApiUrl("/dispositivos/heartbeat"), content);
         }
         catch (Exception ex)
         {
@@ -157,7 +157,7 @@ public class SupervisionService
             };
 
             var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            var response = await _httpClient.PostAsync($"{ApiBaseUrl}/emergencia/solicitar", content);
+            var response = await _httpClient.PostAsync(ApiConfig.BuildApiUrl("/emergencia/solicitar"), content);
             return response.IsSuccessStatusCode;
         }
         catch (Exception ex)
@@ -171,7 +171,7 @@ public class SupervisionService
     {
         try
         {
-            var response = await _httpClient.GetAsync($"{ApiBaseUrl}/emergencia/verificar/{DeviceId}");
+            var response = await _httpClient.GetAsync(ApiConfig.BuildApiUrl($"/emergencia/verificar/{DeviceId}"));
             if (response.IsSuccessStatusCode)
             {
                 var responseString = await response.Content.ReadAsStringAsync();

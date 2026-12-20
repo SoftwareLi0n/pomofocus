@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using FocusPomodoro.Core.Config;
 using FocusPomodoro.Core.Models;
 using FocusPomodoro.Core.Services;
 using FocusPomodoro.Features.Bloqueo;
@@ -208,15 +209,14 @@ public partial class MainWindow : Window
             await updateService.CheckForUpdatesAsync();
         });
 
-        // Iniciar servicio en tiempo real (Socket.IO AnyDesk-style)
-        UpdateLinkPill();
-        ServicioTiempoReal.Instance.EstadoConexionCambiado += (_) => Dispatcher.Invoke(UpdateLinkPill);
-        ServicioAliados.Instance.AliadosCambiados += () => Dispatcher.Invoke(UpdateLinkPill);
+        // Start realtime service (Socket.IO)
+        UpdatePcCodeDisplay();
+        ServicioTiempoReal.Instance.EstadoConexionCambiado += (_) => Dispatcher.Invoke(UpdatePcCodeDisplay);
 
         Task.Run(async () =>
         {
             await ServicioTiempoReal.Instance.IniciarAsync();
-            Dispatcher.Invoke(UpdateLinkPill);
+            Dispatcher.Invoke(UpdatePcCodeDisplay);
         });
 
         // Manejar solicitudes de vinculación entrantes estilo AnyDesk
@@ -905,41 +905,32 @@ public partial class MainWindow : Window
         ResetToFocusMode();
     }
 
-    private void UpdateLinkPill()
+    private void UpdatePcCodeDisplay()
     {
         var isConnected = ServicioTiempoReal.Instance.Conectado;
-        var alliesCount = ServicioAliados.Instance.Aliados.Count;
         var code = ServicioTiempoReal.Instance.CodigoPC;
 
-        LinkStatusDot.Fill = isConnected
+        ConnectionStatusDot.Fill = isConnected
             ? new SolidColorBrush(Color.FromRgb(16, 185, 129))
             : new SolidColorBrush(Color.FromRgb(245, 158, 11));
 
-        if (alliesCount == 0)
-        {
-            LinkIconText.Text = "🔗";
-            LinkLabelText.Visibility = Visibility.Visible;
-            LinkLabelText.Text = "Vincular";
-            LinkBtn.ToolTip = string.IsNullOrWhiteSpace(code)
-                ? "Vincular supervisor"
-                : $"Vincular supervisor (ID: {code})";
-        }
-        else
-        {
-            LinkIconText.Text = "📱";
-            LinkLabelText.Visibility = Visibility.Collapsed;
-            LinkBtn.ToolTip = $"Supervisión remota ({alliesCount} vinculado(s)) — ID: {code}";
-        }
+        PcCodeText.Text = string.IsNullOrWhiteSpace(code) ? "---" : code;
     }
 
-    private void LinkBtn_Click(object sender, RoutedEventArgs e)
+    private async void PcCodeBadge_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        var linkWindow = new FocusPomodoro.Features.Ajustes.VentanaVinculacion(_currentOpacity)
+        e.Handled = true;
+        var code = ServicioTiempoReal.Instance.CodigoPC;
+        if (string.IsNullOrWhiteSpace(code)) return;
+
+        try
         {
-            Owner = this,
-            Topmost = true
-        };
-        linkWindow.ShowDialog();
+            Clipboard.SetText(code);
+            PcCodeText.Text = "¡Copiado!";
+            await Task.Delay(1500);
+            UpdatePcCodeDisplay();
+        }
+        catch { }
     }
 
     private void SettingsBtn_Click(object sender, RoutedEventArgs e)
@@ -970,18 +961,19 @@ public partial class MainWindow : Window
 
     private void DonateBtn_Click(object sender, RoutedEventArgs e)
     {
+        var donationsUrl = ApiConfig.BuildServerUrl("/#/donaciones");
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = "https://softwarelion.pe/#/donaciones",
+                FileName = donationsUrl,
                 UseShellExecute = true
             });
         }
         catch
         {
             MessageBox.Show(
-                "No se pudo abrir la pagina de donaciones. Visita:\nhttps://softwarelion.pe/#/donaciones",
+                $"No se pudo abrir la pagina de donaciones. Visita:\n{donationsUrl}",
                 "Donar",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information

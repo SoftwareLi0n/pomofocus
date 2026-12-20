@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
+using FocusPomodoro.Core.Config;
 
 namespace FocusPomodoro.Core.Services;
 
@@ -17,14 +18,14 @@ public class UpdateInfo
 
 public class UpdateService
 {
-    private const string UpdateJsonUrl = "https://softwarelion.pe/updates/soldado/update.json";
+    private const string UpdateJsonRoute = "/updates/soldado/update.json";
     private static readonly HttpClient _httpClient = new HttpClient();
 
     public async Task CheckForUpdatesAsync()
     {
         try
         {
-            var response = await _httpClient.GetStringAsync(UpdateJsonUrl);
+            var response = await _httpClient.GetStringAsync(ApiConfig.BuildServerUrl(UpdateJsonRoute));
             var updateInfo = JsonSerializer.Deserialize<UpdateInfo>(response);
 
             if (updateInfo != null && !string.IsNullOrEmpty(updateInfo.version) && !string.IsNullOrEmpty(updateInfo.url))
