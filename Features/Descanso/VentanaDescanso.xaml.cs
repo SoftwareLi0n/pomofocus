@@ -278,18 +278,6 @@ public partial class VentanaDescanso : Window
         };
     }
 
-    private void Window_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.K && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift))
-        {
-            _allowClose = true;
-            _bloqueo.PermitirCierre();
-            _drasticStateService.Clear();
-            MessageBox.Show("Modo Desarrollo: Bloqueo Drástico Desactivado", "Soldado", MessageBoxButton.OK, MessageBoxImage.Information);
-            Close();
-        }
-    }
-
     protected override void OnClosed(EventArgs e)
     {
         ServicioTiempoReal.Instance.TiempoOtorgadoRecibido -= OnTiempoOtorgadoSocket;

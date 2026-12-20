@@ -2,8 +2,11 @@ namespace FocusPomodoro.Core.Config;
 
 public static class ApiConfig
 {
-    // public const string ServerUrl = "https://softwarelion.pe";
+#if DEBUG
     public const string ServerUrl = "http://localhost:3005";
+#else
+    public const string ServerUrl = "https://softwarelion.pe";
+#endif
     public const string ApiBaseUrl = $"{ServerUrl}/api-soldado";
     public const string SocketPath = "/api-soldado/socket.io";
 

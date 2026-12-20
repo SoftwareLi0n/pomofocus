@@ -876,29 +876,6 @@ public partial class MainWindow : Window
         SetArcColor("#fbbf24");
     }
 
-    private void Window_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.K && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift))
-        {
-            // Backdoor para desarrolladores
-            _isDrastic = false;
-            _inDrasticSession = false;
-            _settingsService.Settings.IsDrastic = false;
-            _settingsService.SaveSettings(_settingsService.Settings);
-            StopWatchdog();
-            _urlBlockingService.UnblockUrls();
-            _timer.Stop();
-            _isRunning = false;
-            _isPaused = true;
-            CloseBtn.Visibility = Visibility.Visible;
-            SettingsBtn.IsEnabled = true;
-            PlayPauseBtn.IsEnabled = true;
-            ResetBtn.Visibility = Visibility.Visible;
-            StopPulseAnimation();
-            MessageBox.Show("Modo Desarrollo: Bloqueo Drástico Desactivado", "Soldado", MessageBoxButton.OK, MessageBoxImage.Information);
-        }
-    }
-
     private void ResetBtn_Click(object sender, RoutedEventArgs e)
     {
         _timer.Stop();
@@ -935,12 +912,31 @@ public partial class MainWindow : Window
 
     private void SettingsBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (SettingsBtn.ContextMenu == null) return;
+
+        SettingsBtn.ContextMenu.PlacementTarget = SettingsBtn;
+        SettingsBtn.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
+        SettingsBtn.ContextMenu.IsOpen = true;
+    }
+
+    private void MenuConfiguracion_Click(object sender, RoutedEventArgs e)
+    {
         var settingsWindow = new VentanaAjustes(_settingsService, ApplySettings, _currentOpacity)
         {
             Owner = this,
             Topmost = true
         };
         settingsWindow.ShowDialog();
+    }
+
+    private void MenuAcercaDe_Click(object sender, RoutedEventArgs e)
+    {
+        var aboutWindow = new VentanaAcercaDe
+        {
+            Owner = this,
+            Topmost = true
+        };
+        aboutWindow.ShowDialog();
     }
 
     private void TryBlockUrls()

@@ -10,25 +10,38 @@ using FocusPomodoro.Core.Config;
 
 namespace FocusPomodoro.Core.Services;
 
+public class UpdateApiResponse
+{
+    public bool success { get; set; }
+    public string? message { get; set; }
+    public UpdateInfo? result { get; set; }
+}
+
 public class UpdateInfo
 {
+    public string? codigo { get; set; }
+    public string? nombre { get; set; }
     public string? version { get; set; }
     public string? url { get; set; }
+    public string? descripcion { get; set; }
+    public bool actualizar { get; set; }
 }
 
 public class UpdateService
 {
-    private const string UpdateJsonRoute = "/updates/soldado/update.json";
+    private const string UpdateApiRoute = "/actualizacion/soldado";
     private static readonly HttpClient _httpClient = new HttpClient();
 
     public async Task CheckForUpdatesAsync()
     {
         try
         {
-            var response = await _httpClient.GetStringAsync(ApiConfig.BuildServerUrl(UpdateJsonRoute));
-            var updateInfo = JsonSerializer.Deserialize<UpdateInfo>(response);
+            var response = await _httpClient.GetStringAsync(ApiConfig.BuildApiUrl(UpdateApiRoute));
+            var apiResponse = JsonSerializer.Deserialize<UpdateApiResponse>(response);
+            var updateInfo = apiResponse?.result;
 
-            if (updateInfo != null && !string.IsNullOrEmpty(updateInfo.version) && !string.IsNullOrEmpty(updateInfo.url))
+            if (apiResponse != null && apiResponse.success && updateInfo != null && updateInfo.actualizar
+                && !string.IsNullOrEmpty(updateInfo.version) && !string.IsNullOrEmpty(updateInfo.url))
             {
                 if (Version.TryParse(updateInfo.version, out Version? remoteVersion))
                 {

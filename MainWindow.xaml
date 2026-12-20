@@ -11,8 +11,7 @@
         AllowsTransparency="True"
         Background="Transparent"
         ResizeMode="CanResizeWithGrip"
-        MouseLeftButtonDown="Window_MouseLeftButtonDown"
-        KeyDown="Window_KeyDown">
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
 
     <Window.Resources>
         <!-- Boton de titulo (minimizar, cerrar) -->
@@ -86,6 +85,53 @@
                     <Setter Property="Background" Value="#252535"/>
                 </Trigger>
             </Style.Triggers>
+        </Style>
+
+        <Style x:Key="DarkContextMenuStyle" TargetType="ContextMenu">
+            <Setter Property="Background" Value="#141422"/>
+            <Setter Property="BorderBrush" Value="#2a2a40"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HasDropShadow" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10"
+                                Padding="4">
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkMenuItemStyle" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="#e5e7eb"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="ItemBorder"
+                                Background="Transparent"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter ContentSource="Header"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#25253d"/>
+                                <Setter Property="Foreground" Value="#ffffff"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
@@ -223,9 +269,16 @@
 
                 <!-- Settings - extremo derecho -->
                 <Button Grid.Column="2" x:Name="SettingsBtn" Content="⚙"
-                        Click="SettingsBtn_Click" ToolTip="Settings"
+                        Click="SettingsBtn_Click" ToolTip="Opciones"
                         HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Style="{StaticResource SmallCircleButtonStyle}"/>
+                        Style="{StaticResource SmallCircleButtonStyle}">
+                    <Button.ContextMenu>
+                        <ContextMenu x:Name="SettingsContextMenu" Style="{StaticResource DarkContextMenuStyle}">
+                            <MenuItem Header="⚙  Configuración" Click="MenuConfiguracion_Click" Style="{StaticResource DarkMenuItemStyle}"/>
+                            <MenuItem Header="ℹ  Acerca de" Click="MenuAcercaDe_Click" Style="{StaticResource DarkMenuItemStyle}"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
             </Grid>
         </Grid>
         </Viewbox>

@@ -6,8 +6,7 @@
         WindowStyle="None"
         Topmost="True"
         Background="#0a0a1a"
-        ResizeMode="NoResize"
-        KeyDown="Window_KeyDown">
+        ResizeMode="NoResize">
 
     <Window.Resources>
         <Style x:Key="BreakButtonStyle" TargetType="Button">
