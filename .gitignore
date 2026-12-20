@@ -29,3 +29,4 @@ Thumbs.db
 
 # Publish outputs
 publish/
+installer_output/
