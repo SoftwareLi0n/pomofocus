@@ -1,7 +1,7 @@
 <Window x:Class="FocusPomodoro.VentanaAjustes"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Configuracion" 
+        Title="Configuración" 
         Height="560"
         Width="300"
         Topmost="True"
@@ -152,7 +152,7 @@
             </Grid.RowDefinitions>
 
             <Grid Grid.Row="0" Margin="0,0,0,15">
-                <TextBlock Text="Configuracion" 
+                <TextBlock Text="Configuración" 
                            FontSize="18" FontWeight="Bold" 
                            Foreground="#00d9ff" VerticalAlignment="Center"/>
                 <Button x:Name="CloseBtn" Content="×" 
@@ -163,7 +163,7 @@
             </Grid>
 
             <StackPanel Grid.Row="1" Margin="0,0,0,15">
-                <TextBlock Text="Tiempo de concentracion (minutos)" 
+                <TextBlock Text="Tiempo de concentración (minutos)" 
                            FontSize="11" Foreground="#aaa" Margin="0,0,0,5"/>
                 <TextBox x:Name="FocusMinutesTextBox"
                          Text="50" FontSize="14"
@@ -203,13 +203,13 @@
             </StackPanel>
 
             <StackPanel Grid.Row="4" Margin="0,0,0,15">
-                <TextBlock Text="Nivel de concentracion"
+                <TextBlock Text="Nivel de concentración"
                            FontSize="11" Foreground="#aaa" Margin="0,0,0,8"/>
                 <StackPanel Orientation="Horizontal">
                     <RadioButton x:Name="ModerateRadio" Content="Moderado"
                                  Foreground="#aaa" FontSize="12" Margin="0,0,20,0"
                                  IsChecked="True" GroupName="ConcentrationLevel"/>
-                    <RadioButton x:Name="DrasticRadio" Content="Drastico"
+                    <RadioButton x:Name="DrasticRadio" Content="Drástico"
                                  Foreground="#ff4757" FontSize="12" FontWeight="Bold"
                                  GroupName="ConcentrationLevel"/>
                 </StackPanel>
@@ -247,7 +247,7 @@
             </StackPanel>
 
             <StackPanel Grid.Row="6" Margin="0,0,0,15">
-                <TextBlock Text="URLs bloqueadas (una por row)"
+                <TextBlock Text="URLs bloqueadas (una por fila)"
                            FontSize="11" Foreground="#aaa" Margin="0,0,0,8"/>
                 <TextBox x:Name="BlockedUrlsTextBox"
                          Height="60"

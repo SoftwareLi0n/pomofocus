@@ -123,13 +123,13 @@ public partial class VentanaAjustes : Window
     {
         if (!int.TryParse(FocusMinutesTextBox.Text, out var focusMinutes) || focusMinutes < 1 || focusMinutes > 120)
         {
-            MessageBox.Show("Ingresa un tiempo de concentracion valido (1-120 minutos)", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Ingresa un tiempo de concentración válido (1-120 minutos)", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!int.TryParse(BreakMinutesTextBox.Text, out var breakMinutes) || breakMinutes < 1 || breakMinutes > 60)
         {
-            MessageBox.Show("Ingresa un tiempo de descanso valido (1-60 minutos)", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Ingresa un tiempo de descanso válido (1-60 minutos)", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 

@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "Ymy1dQDYRPg=",
+  "dgSpecHash": "whCowMVPuIU=",
   "success": true,
-  "projectFilePath": "d:\\projects\\projects-lion\\soldado\\FocusPomodoro\\FocusPomodoro.csproj",
+  "projectFilePath": "D:\\projects\\projects-lion\\soldado\\FocusPomodoro\\FocusPomodoro.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Lion\\.nuget\\packages\\microsoft.extensions.dependencyinjection\\10.0.3\\microsoft.extensions.dependencyinjection.10.0.3.nupkg.sha512",
     "C:\\Users\\Lion\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\10.0.3\\microsoft.extensions.dependencyinjection.abstractions.10.0.3.nupkg.sha512",
