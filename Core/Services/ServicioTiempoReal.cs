@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -36,6 +37,12 @@ public class OtorgarTiempoMensaje
     public int minutos { get; set; }
 }
 
+public class UrlsActualizadasMensaje
+{
+    public string codigoPC { get; set; } = string.Empty;
+    public List<string> dominios { get; set; } = new();
+}
+
 public class ServicioTiempoReal
 {
     private static readonly ServicioTiempoReal _instance = new ServicioTiempoReal();
@@ -52,6 +59,7 @@ public class ServicioTiempoReal
     public event Action<int>? TiempoOtorgadoRecibido;
     public event Action<SolicitudVinculacionMensaje>? SolicitudVinculacionRecibida;
     public event Action<bool>? EstadoConexionCambiado;
+    public event Action<List<string>>? UrlsBloqueadasRecibidas;
 
     public ServicioTiempoReal()
     {
@@ -224,6 +232,27 @@ public class ServicioTiempoReal
                 {
                     Console.WriteLine($"[ServicioTiempoReal] Error al procesar recepcion de tiempo: {ex.Message}");
                 }
+            });
+
+            _client.On("pc:urls-actualizadas", async response =>
+            {
+                try
+                {
+                    var data = response.GetValue<UrlsActualizadasMensaje>(0);
+                    if (data != null && data.dominios != null)
+                    {
+                        Log($"Evento pc:urls-actualizadas recibido ({data.dominios.Count} dominios).");
+                        Application.Current?.Dispatcher?.Invoke(() =>
+                        {
+                            UrlsBloqueadasRecibidas?.Invoke(data.dominios);
+                        });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log($"[Error] al procesar pc:urls-actualizadas: {ex.Message}");
+                }
+                await Task.CompletedTask;
             });
 
             await _client.ConnectAsync();

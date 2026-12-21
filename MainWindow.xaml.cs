@@ -176,7 +176,6 @@ public partial class MainWindow : Window
         {
             try
             {
-                _urlBlockingService.UnblockUrls();
                 var appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FocusPomodoro");
                 if (!Directory.Exists(appDataPath))
                     Directory.CreateDirectory(appDataPath);
@@ -211,12 +210,25 @@ public partial class MainWindow : Window
 
         // Start realtime service (Socket.IO)
         UpdatePcCodeDisplay();
-        ServicioTiempoReal.Instance.EstadoConexionCambiado += (_) => Dispatcher.Invoke(UpdatePcCodeDisplay);
+        ServicioTiempoReal.Instance.EstadoConexionCambiado += (conectado) =>
+        {
+            Dispatcher.Invoke(UpdatePcCodeDisplay);
+            if (conectado)
+            {
+                _ = SyncBlockedUrlsFromServerAsync();
+            }
+        };
+
+        ServicioTiempoReal.Instance.UrlsBloqueadasRecibidas += (dominios) =>
+        {
+            ApplyRemoteBlockedUrls(dominios);
+        };
 
         Task.Run(async () =>
         {
             await ServicioTiempoReal.Instance.IniciarAsync();
             Dispatcher.Invoke(UpdatePcCodeDisplay);
+            await SyncBlockedUrlsFromServerAsync();
         });
 
         // Manejar solicitudes de vinculación entrantes estilo AnyDesk
@@ -450,6 +462,7 @@ public partial class MainWindow : Window
 
         UpdateTimerDisplay();
         CheckWorkHoursAndBlockIfNeeded();
+        TryBlockUrls();
     }
 
     private void Timer_Tick(object? sender, EventArgs e)
@@ -669,7 +682,6 @@ public partial class MainWindow : Window
 
             TimerText.Foreground = new SolidColorBrush(Color.FromRgb(250, 200, 60));
             SetArcColor("#facc3c");
-            _urlBlockingService.UnblockUrls();
             EmitirEstadoActual();
         }
         else if (_isPaused)
@@ -752,8 +764,6 @@ public partial class MainWindow : Window
             _sessionService.AddSession(_currentSession);
         }
 
-        _urlBlockingService.UnblockUrls();
-
         System.Media.SystemSounds.Exclamation.Play();
 
         if (_isDrastic)
@@ -783,12 +793,6 @@ public partial class MainWindow : Window
     {
         Dispatcher.Invoke(() =>
         {
-            try
-            {
-                _urlBlockingService.UnblockUrls();
-            }
-            catch { }
-
             _isBreakMode = false;
             _isPaused = false;
             _isRunning = true;
@@ -860,7 +864,6 @@ public partial class MainWindow : Window
 
         TimerText.Foreground = Brushes.White;
         SetArcColor("#00d9ff");
-        _urlBlockingService.UnblockUrls();
         UpdateTimerDisplay();
     }
 
@@ -921,12 +924,33 @@ public partial class MainWindow : Window
 
     private void MenuConfiguracion_Click(object sender, RoutedEventArgs e)
     {
-        var settingsWindow = new VentanaAjustes(_settingsService, ApplySettings, _currentOpacity)
+        var settingsWindow = new VentanaAjustes(_settingsService, (updatedSettings) =>
+        {
+            ApplySettings(updatedSettings);
+            _ = _urlBlockingService.SyncToServerAsync(ServicioTiempoReal.Instance.CodigoPC, updatedSettings.BlockedUrls);
+        }, _currentOpacity)
         {
             Owner = this,
             Topmost = true
         };
         settingsWindow.ShowDialog();
+    }
+
+    private async Task SyncBlockedUrlsFromServerAsync()
+    {
+        var dominios = await _urlBlockingService.FetchFromServerAsync(ServicioTiempoReal.Instance.CodigoPC);
+        if (dominios == null)
+            return;
+
+        Dispatcher.Invoke(() => ApplyRemoteBlockedUrls(dominios));
+    }
+
+    private void ApplyRemoteBlockedUrls(System.Collections.Generic.List<string> dominios)
+    {
+        var normalizedText = string.Join(Environment.NewLine, dominios);
+        _settingsService.Settings.BlockedUrls = normalizedText;
+        _settingsService.SaveSettings(_settingsService.Settings);
+        TryBlockUrls();
     }
 
     private void MenuAcercaDe_Click(object sender, RoutedEventArgs e)
@@ -942,16 +966,19 @@ public partial class MainWindow : Window
     private void TryBlockUrls()
     {
         var settings = _settingsService.Settings;
-        if (string.IsNullOrWhiteSpace(settings.BlockedUrls))
-            return;
-
         try
         {
+            if (string.IsNullOrWhiteSpace(settings.BlockedUrls))
+            {
+                _urlBlockingService.UnblockUrls();
+                return;
+            }
+
             _urlBlockingService.BlockUrls(settings.BlockedUrls);
         }
-        catch
+        catch (Exception ex)
         {
-            // Ignorar errores silenciosamente para no interrumpir el flujo
+            ServicioTiempoReal.Instance.Log($"[MainWindow] Error al bloquear URLs en hosts: {ex.Message}");
         }
     }
 

@@ -14,7 +14,7 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 CloseApplications=force
 
 [Languages]
@@ -30,16 +30,16 @@ Source: "icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Registry]
 ; Hide from Apps & Features / Programs and Features
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\Soldado_is1"; ValueType: dword; ValueName: "SystemComponent"; ValueData: "1"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\Soldado_is1"; ValueType: dword; ValueName: "SystemComponent"; ValueData: "1"; Flags: uninsdeletevalue
 
 [Icons]
 Name: "{group}\Soldado"; Filename: "{app}\Soldado.exe"; IconFilename: "{app}\icon.ico"
 Name: "{autodesktop}\Soldado"; Filename: "{app}\Soldado.exe"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
 
 [Run]
-; Create scheduled tasks for auto-start at logon
-Filename: "schtasks"; Parameters: "/create /tn ""SoldadoAutoStart"" /tr """"""{app}\Soldado.exe"""""" /sc onlogon /f"; Flags: runhidden
-Filename: "schtasks"; Parameters: "/create /tn ""SoldadoWatchdogAutoStart"" /tr """"""{app}\SoldadoWatchdog.exe"""""" /sc onlogon /f"; Flags: runhidden
+; Create scheduled tasks for auto-start at logon with highest privileges (no UAC prompt)
+Filename: "schtasks"; Parameters: "/create /tn ""SoldadoAutoStart"" /tr """"""{app}\Soldado.exe"""""" /sc onlogon /rl highest /f"; Flags: runhidden
+Filename: "schtasks"; Parameters: "/create /tn ""SoldadoWatchdogAutoStart"" /tr """"""{app}\SoldadoWatchdog.exe"""""" /sc onlogon /rl highest /f"; Flags: runhidden
 ; Launch after install
 Filename: "{app}\Soldado.exe"; Description: "Ejecutar Soldado"; Flags: nowait postinstall skipifsilent
 

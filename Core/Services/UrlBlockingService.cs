@@ -1,14 +1,40 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Security.Principal;
+using System.Net.Http;
 using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using FocusPomodoro.Core.Config;
 
 namespace FocusPomodoro.Core.Services;
 
+public class UrlBloqueadaDto
+{
+    public int id { get; set; }
+    public string dominio { get; set; } = string.Empty;
+    public bool activo { get; set; }
+}
+
+public class UrlsBloqueadasApiResponse
+{
+    public bool success { get; set; }
+    public string? message { get; set; }
+    public List<UrlBloqueadaDto>? result { get; set; }
+}
+
 public class UrlBlockingService
 {
+    private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly HashSet<string> ProtectedDomains = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "localhost",
+        "127.0.0.1",
+        "softwarelion.pe"
+    };
+
     private static readonly string HostsFilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.System),
         "drivers",
@@ -19,10 +45,66 @@ public class UrlBlockingService
     private const string BlockHeader = "# --- FocusPomodoro Block Start ---";
     private const string BlockFooter = "# --- FocusPomodoro Block End ---";
 
+    public async Task<List<string>?> FetchFromServerAsync(string codigoPC)
+    {
+        if (string.IsNullOrWhiteSpace(codigoPC))
+            return null;
+
+        try
+        {
+            var url = ApiConfig.BuildApiUrl($"/urls-bloqueadas/{Uri.EscapeDataString(codigoPC.Trim().ToUpperInvariant())}");
+            var response = await _httpClient.GetAsync(url);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var json = await response.Content.ReadAsStringAsync();
+            var parsed = JsonSerializer.Deserialize<UrlsBloqueadasApiResponse>(json);
+            if (parsed == null || !parsed.success || parsed.result == null)
+                return null;
+
+            return parsed.result
+                .Where(u => u.activo && !string.IsNullOrWhiteSpace(u.dominio))
+                .Select(u => u.dominio.Trim())
+                .ToList();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public async Task SyncToServerAsync(string codigoPC, string blockedUrlsText)
+    {
+        if (string.IsNullOrWhiteSpace(codigoPC))
+            return;
+
+        try
+        {
+            var dominios = (blockedUrlsText ?? string.Empty)
+                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(NormalizeDomain)
+                .Where(d => !string.IsNullOrEmpty(d))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var url = ApiConfig.BuildApiUrl($"/urls-bloqueadas/{Uri.EscapeDataString(codigoPC.Trim().ToUpperInvariant())}");
+            var payload = JsonSerializer.Serialize(new { dominios });
+            using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+            await _httpClient.PutAsync(url, content);
+        }
+        catch
+        {
+            // Keep offline cache if server is unreachable
+        }
+    }
+
     public void BlockUrls(string blockedUrlsText)
     {
         if (string.IsNullOrWhiteSpace(blockedUrlsText))
+        {
+            UnblockUrls();
             return;
+        }
 
         var urls = blockedUrlsText
             .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
@@ -31,7 +113,10 @@ public class UrlBlockingService
             .ToList();
 
         if (urls.Count == 0)
+        {
+            UnblockUrls();
             return;
+        }
 
         string content = ReadHostsFile();
         content = RemoveBlockSection(content);
@@ -48,8 +133,10 @@ public class UrlBlockingService
             var domain = NormalizeDomain(url);
             if (!string.IsNullOrEmpty(domain))
             {
-                sb.AppendLine($"127.0.0.1 {domain}");
-                sb.AppendLine($"127.0.0.1 www.{domain}");
+                sb.AppendLine($"0.0.0.0 {domain}");
+                sb.AppendLine($"0.0.0.0 www.{domain}");
+                sb.AppendLine($"::1 {domain}");
+                sb.AppendLine($"::1 www.{domain}");
             }
         }
         sb.AppendLine(BlockFooter);
@@ -74,9 +161,9 @@ public class UrlBlockingService
                 FlushDns();
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Ignore unblock errors
+            ServicioTiempoReal.Instance.Log($"[UrlBlockingService] Error al desbloquear URLs en hosts: {ex.Message}");
         }
     }
 
@@ -132,7 +219,11 @@ public class UrlBlockingService
         if (domain.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
             domain = domain.Substring(4);
 
-        return domain.Trim();
+        domain = domain.Trim().ToLowerInvariant();
+        if (ProtectedDomains.Contains(domain))
+            return string.Empty;
+
+        return domain;
     }
 
     private void FlushDns()
