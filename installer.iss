@@ -1,12 +1,12 @@
 [Setup]
 AppName=Soldado
-AppVersion=1.0.5
+AppVersion=1.0.6
 AppPublisher=Software Lion
 AppPublisherURL=https://softwarelion.pe
 DefaultDirName={autopf}\Soldado
 DefaultGroupName=Soldado
 OutputDir=installer_output
-OutputBaseFilename=Soldado_Setup_1.0.5
+OutputBaseFilename=Soldado_Setup_1.0.6
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\Soldado.exe
 Compression=lzma2/ultra64
